@@ -1,9 +1,10 @@
 """AA Reference Color - DaVinci Resolve Studio internal UI script.
 
-Install this folder under Resolve/Fusion/Scripts/Utility and launch it from
+Install this script under Resolve/Fusion/Scripts/Utility and launch it from
 Workspace > Scripts > Utility > AA Reference Color.
 
-UIManager scripts require DaVinci Resolve Studio on current Resolve versions.
+This is a Resolve scripting UI, not a Fusion .drfx effect. A .drfx package is
+not the correct container for a Python automation UI that edits Color nodes.
 """
 from __future__ import annotations
 
@@ -12,9 +13,9 @@ import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-PACKAGE_DIR = SCRIPT_DIR / "AA Reference Color"
-if str(PACKAGE_DIR) not in sys.path:
-    sys.path.insert(0, str(PACKAGE_DIR))
+REPO_ROOT = SCRIPT_DIR.parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 import DaVinciResolveScript as dvr_script
 
@@ -36,13 +37,8 @@ from cube import write_cube
 class AAReferenceColor:
     def __init__(self):
         self.reference = None
-        self.preview = "Nenhuma foto selecionada"
         self.window = disp.AddWindow(
-            {
-                "ID": "AAReferenceColor",
-                "WindowTitle": "AA Reference Color",
-                "Geometry": [250, 160, 760, 560],
-            },
+            {"ID": "AAReferenceColor", "WindowTitle": "AA Reference Color", "Geometry": [250, 160, 760, 560]},
             ui.VGroup(
                 {"Spacing": 10, "Margin": 18},
                 [
@@ -54,7 +50,7 @@ class AAReferenceColor:
                             ui.VGroup(
                                 {"Weight": 1},
                                 [
-                                    ui.Label({"ID": "Preview", "Text": self.preview, "Alignment": {"AlignHCenter": True, "AlignVCenter": True}, "MinimumSize": [400, 280]}),
+                                    ui.Label({"ID": "Preview", "Text": "Nenhuma foto selecionada", "Alignment": {"AlignHCenter": True, "AlignVCenter": True}, "MinimumSize": [400, 280]}),
                                     ui.Button({"ID": "Choose", "Text": "ESCOLHER FOTO"}),
                                 ],
                             ),
@@ -74,9 +70,6 @@ class AAReferenceColor:
                 ],
             ),
         )
-        self._bind()
-
-    def _bind(self):
         self.window.On.AAReferenceColor.Close = self.close
         self.window.On.Choose.Clicked = self.choose
         self.window.On.Strength.ValueChanged = self.strength_changed
@@ -91,12 +84,11 @@ class AAReferenceColor:
 
     def choose(self, _ev=None):
         path = self.window.GetFileName("Escolha a foto de referência", "", "Images (*.jpg *.jpeg *.png *.tif *.tiff *.webp)")
-        if not path:
-            return
-        self.reference = path
-        self.window.Find("Preview").Text = Path(path).name
-        self.window.Find("Match").Enabled = False
-        self.set_status("Foto carregada. Clique em ANALISAR.")
+        if path:
+            self.reference = path
+            self.window.Find("Preview").Text = Path(path).name
+            self.window.Find("Match").Enabled = False
+            self.set_status("Foto carregada. Clique em ANALISAR.")
 
     def strength_changed(self, ev):
         self.window.Find("StrengthValue").Text = f"{int(ev.Value)}%"
@@ -107,32 +99,21 @@ class AAReferenceColor:
             return
         try:
             self.set_status("Analisando referência...")
-            self.window.Find("Analyze").Enabled = False
-            self.window.Find("Match").Enabled = False
-            self._stats = generate_lut(self.reference, size=33, strength=float(self.window.Find("Strength").Value) / 100.0)[1]
-            self.set_status(
-                "Análise concluída — "
-                f"RGB médio {self._stats['mean_rgb'][0]:.0f}, "
-                f"{self._stats['mean_rgb'][1]:.0f}, "
-                f"{self._stats['mean_rgb'][2]:.0f}."
-            )
+            strength = float(self.window.Find("Strength").Value) / 100.0
+            self._lut, self._stats = generate_lut(self.reference, size=33, strength=strength)
+            self.set_status("Análise concluída. Clique em MATCH + CRIAR NODE.")
             self.window.Find("Match").Enabled = True
         except Exception as exc:
             self.set_status(f"Erro: {exc}")
-        finally:
-            self.window.Find("Analyze").Enabled = True
 
     def match(self, _ev=None):
-        if not self.reference:
-            return
         try:
             self.set_status("Gerando LUT e criando node...")
-            strength = float(self.window.Find("Strength").Value) / 100.0
-            lut, stats = generate_lut(self.reference, size=33, strength=strength)
             out_dir = Path(os.environ.get("TEMP", str(Path.home()))) / "AA_ReferenceColor"
             out_dir.mkdir(parents=True, exist_ok=True)
             lut_path = out_dir / "AA_ReferenceColor.cube"
-            write_cube(str(lut_path), lut, title="AA Reference Color")
+            write_cube(str(lut_path), self._lut, title="AA Reference Color")
+
             project = resolve.GetProjectManager().GetCurrentProject()
             timeline = project.GetCurrentTimeline() if project else None
             item = timeline.GetCurrentVideoItem() if timeline else None
@@ -141,11 +122,13 @@ class AAReferenceColor:
             graph = item.GetNodeGraph()
             if graph is None:
                 raise RuntimeError("Não foi possível acessar o node graph.")
+
             graph.AddNode("Corrector")
-            nodes = graph.GetToolsInList() or []
-            node_index = max(nodes.keys()) if nodes else 1
-            graph.SetLUT(node_index, str(lut_path))
             project.RefreshLUTList()
+            nodes = graph.GetToolsInList() or {}
+            node_index = max(nodes.keys()) if nodes else 1
+            if not graph.SetLUT(node_index, str(lut_path)):
+                raise RuntimeError("O Resolve não aceitou o LUT. Importe-o nas LUTs configuradas e atualize a lista.")
             self.set_status(f"MATCH concluído — node {node_index} criado.")
         except Exception as exc:
             self.set_status(f"Erro ao criar node: {exc}")
