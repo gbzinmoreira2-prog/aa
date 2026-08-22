@@ -1,29 +1,36 @@
-# AA Reference Color — integração dentro do DaVinci Resolve
+# AA Reference Color — versão integrada ao DaVinci Resolve
 
-## O que foi adicionado
+## Fluxo
 
-A V2 coloca o **Reference Color** no próprio Resolve como uma janela de scripting:
+`REFERENCE COLOR → ESCOLHER FOTO → ANALISAR → MATCH → CRIAR NODE → APPLY`
 
-`REFERENCE COLOR → ESCOLHER FOTO → ANALISAR → MATCH + CRIAR NODE`
+A V2 coloca a interface dentro do próprio DaVinci Resolve usando o sistema de scripting/UI. O usuário não precisa abrir o programa Python separadamente.
 
-O script cria um LUT temporário e tenta aplicá-lo automaticamente ao node criado no clipe atual.
+### Recursos da V2
 
-## Instalação no Windows
+- janela **AA Reference Color** dentro do Resolve;
+- seleção da foto de referência;
+- controle de intensidade;
+- análise de RGB médio e faixa de luminância;
+- geração de LUT temporário;
+- criação de node no clipe selecionado;
+- aplicação automática do LUT ao node;
+- script de instalação para Windows.
 
-Execute `install_windows.bat` e reinicie o DaVinci Resolve.
+## Instalação
 
-No Resolve, abra:
+Execute `install_windows.bat` ou `install_windows.ps1` como usuário normal. Depois reinicie o Resolve.
 
-`Workspace > Scripts > Utility > AA Reference Color`
+No Resolve: `Workspace > Scripts > Utility > AA Reference Color`.
 
-Selecione um clipe na página Color antes de clicar em `MATCH + CRIAR NODE`.
+Selecione um clipe na página **Color** antes de usar `MATCH + CRIAR NODE`.
 
 ## Sobre `.drfx`
 
-O formato `.drfx` é um pacote de efeitos/macros do Fusion. Ele não é o formato correto para uma ferramenta Python que abre uma janela e manipula nodes da página Color. Por isso este projeto **não cria um falso `.drfx`** que pareceria instalável, mas não executaria a automação.
+`.drfx` é um pacote de efeitos/macros do Fusion. Para uma ferramenta que precisa abrir uma janela e manipular nodes da página **Color**, o formato correto é o sistema de scripting/UI do Resolve. Portanto o projeto não finge que um `.drfx` é uma extensão Color quando não é.
 
-A V2 usa o mecanismo de scripting/UI do próprio Resolve, que é o caminho apropriado para essa função. Podemos criar um `.drfx` separado para um efeito/macro Fusion se for útil, mas ele não substituirá a interface de automação Color.
+O repositório pode conter um pacote Fusion separado no futuro, mas a automação principal continuará sendo o script/UI do Resolve.
 
-## Requisito
+## Próxima evolução do motor de match
 
-A análise de imagens usa `numpy` e `Pillow`. A disponibilidade desses módulos depende do ambiente Python do Resolve; se eles não estiverem disponíveis, será necessário instalar/embutir as dependências na próxima etapa de empacotamento.
+A próxima versão deve substituir o match global simples por uma análise de look mais completa: exposição, temperatura, tint, contraste, saturação, sombras, médios, highlights e distribuição de cor, permitindo criar uma árvore de nodes dedicada para o look.
