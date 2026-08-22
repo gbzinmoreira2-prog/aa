@@ -1,16 +1,29 @@
-# AA Color Match — integração com DaVinci Resolve
+# AA Reference Color — integração dentro do DaVinci Resolve
 
-A integração atual usa a API de scripting do Resolve para aplicar um LUT `.cube` ao node selecionado.
+## O que foi adicionado
 
-## Fluxo
+A V2 coloca o **Reference Color** no próprio Resolve como uma janela de scripting:
 
-1. Abra o `app.py` e escolha uma foto de referência.
-2. Gere `AA_ReferenceColor.cube`.
-3. No DaVinci Resolve, abra a página **Color** e selecione o clipe.
-4. Coloque o `.cube` em uma pasta de LUT configurada no Resolve e atualize a lista de LUTs.
-5. Execute `resolve_apply.py` pelo ambiente de scripting do Resolve.
-6. O script tenta aplicar o LUT ao node 1.
+`REFERENCE COLOR → ESCOLHER FOTO → ANALISAR → MATCH + CRIAR NODE`
 
-## Próxima etapa
+O script cria um LUT temporário e tenta aplicá-lo automaticamente ao node criado no clipe atual.
 
-A integração poderá evoluir para uma janela dentro do Resolve e criação automática de nodes, mantendo a geração do LUT como motor de matching.
+## Instalação no Windows
+
+Execute `install_windows.bat` e reinicie o DaVinci Resolve.
+
+No Resolve, abra:
+
+`Workspace > Scripts > Utility > AA Reference Color`
+
+Selecione um clipe na página Color antes de clicar em `MATCH + CRIAR NODE`.
+
+## Sobre `.drfx`
+
+O formato `.drfx` é um pacote de efeitos/macros do Fusion. Ele não é o formato correto para uma ferramenta Python que abre uma janela e manipula nodes da página Color. Por isso este projeto **não cria um falso `.drfx`** que pareceria instalável, mas não executaria a automação.
+
+A V2 usa o mecanismo de scripting/UI do próprio Resolve, que é o caminho apropriado para essa função. Podemos criar um `.drfx` separado para um efeito/macro Fusion se for útil, mas ele não substituirá a interface de automação Color.
+
+## Requisito
+
+A análise de imagens usa `numpy` e `Pillow`. A disponibilidade desses módulos depende do ambiente Python do Resolve; se eles não estiverem disponíveis, será necessário instalar/embutir as dependências na próxima etapa de empacotamento.
