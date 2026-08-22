@@ -1,34 +1,47 @@
-# Reference Color
+# AA Color Match — Reference Color V1
 
-Ferramenta experimental para criar um look de cor a partir de uma imagem de referência e gerar um LUT `.cube` para uso no DaVinci Resolve.
+Aplicativo desktop em Python para analisar uma foto de referência e gerar um LUT 3D `.cube` para uso no DaVinci Resolve.
 
-## Primeira versão (MVP)
+## O que a V1 faz
 
-- Interface gráfica simples.
-- Seleção de foto de referência JPG/PNG.
-- Análise estatística da imagem.
-- Geração de LUT 3D `.cube`.
-- Controle de intensidade do look.
-- O LUT é compatível com o DaVinci Resolve e pode ser importado pela área de LUTs.
+- Seleciona JPG, JPEG, PNG, TIFF ou WEBP.
+- Mostra uma prévia da referência.
+- Permite controlar a intensidade do look de 0 a 100%.
+- Analisa balanço de branco, contraste, luminância e saturação de forma conservadora.
+- Gera LUT 3D `33x33x33` compatível com o fluxo de LUTs do DaVinci Resolve.
 
-## Como usar
+> Importante: esta V1 é um **gerador de LUT**, não um plugin nativo `.drfx`. A integração direta com o DaVinci será a próxima etapa.
 
-```bash
-pip install -r requirements.txt
+## Rodar no Windows
+
+1. Instale Python 3.11 ou mais recente.
+2. Abra um terminal na pasta do projeto.
+3. Execute:
+
+```bat
+python -m pip install -r requirements.txt
 python app.py
 ```
 
-Depois selecione uma foto e clique em **Gerar LUT**.
+## Gerar executável `.exe`
 
-> Esta primeira versão é um motor de look baseado em transferência de cor. Ela não tenta reproduzir a iluminação física da foto de referência. A próxima etapa será adicionar máscaras de pele, análise de luminância e matching mais avançado.
+Execute:
 
-## Estrutura
+```bat
+build_windows.bat
+```
 
-- `app.py` — interface gráfica.
-- `color_match.py` — análise e transformação de cores.
-- `cube.py` — escrita do arquivo LUT `.cube`.
-- `requirements.txt` — dependências.
+O executável será criado em `dist\\AA-Color-Match\\AA-Color-Match.exe`.
 
-## Status
+## Uso no DaVinci Resolve
 
-🚧 MVP em desenvolvimento.
+1. Abra o AA Color Match.
+2. Selecione a foto cujo look você quer usar como referência.
+3. Ajuste a intensidade.
+4. Clique em **GERAR LUT .CUBE**.
+5. No DaVinci Resolve, abra o gerenciamento de LUTs, localize a pasta de LUTs e copie o `.cube` para ela.
+6. Atualize/recarregue as LUTs e aplique o LUT em um node.
+
+## Próxima versão
+
+A próxima etapa é integrar o AA diretamente ao DaVinci Resolve para criar/aplicar o node automaticamente, além de melhorar o color matching para aproximar tonalidade de pele, sombras, médios e highlights da referência.
